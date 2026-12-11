@@ -17,7 +17,7 @@ internal static class PowerShellActionRunner
         {
             StartInfo = new ProcessStartInfo
             {
-                FileName = "powershell.exe",
+                FileName = Flyoobe3.Services.PackageService.PowerShellPath,
                 Arguments = BuildArguments(action),
                 UseShellExecute = false,
                 CreateNoWindow = true,

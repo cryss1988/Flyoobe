@@ -57,7 +57,7 @@ internal sealed class IsoUpgradeService
                      "' -PassThru -ErrorAction Stop; " +
                      "Get-Volume -DiskImage $image | Where-Object DriveLetter | Select-Object -First 1 -ExpandProperty DriveLetter";
         var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
-        var info = new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -EncodedCommand " + encoded)
+        var info = new ProcessStartInfo(Flyoobe3.Services.PackageService.PowerShellPath, "-NoProfile -NonInteractive -EncodedCommand " + encoded)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,

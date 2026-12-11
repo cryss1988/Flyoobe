@@ -1,3 +1,4 @@
+using System.IO;
 using Flyoobe3.Models;
 using System.Diagnostics;
 using System.Text;
@@ -137,9 +138,26 @@ internal sealed class PackageService
         catch (Exception ex) { return ("", ex.Message, -1); }
     }
 
+    // Full path: a broken/edited PATH (or a 32-bit redirect) makes bare "powershell.exe" fail
+    // with "The system cannot find the file specified".
+    internal static string PowerShellPath
+    {
+        get
+        {
+            var sys = Environment.GetFolderPath(Environment.SpecialFolder.System);
+            var native = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Sysnative");
+            foreach (var dir in new[] { native, sys })
+            {
+                var p = Path.Combine(dir, @"WindowsPowerShell\v1.0\powershell.exe");
+                if (File.Exists(p)) return p;
+            }
+            return "powershell.exe";
+        }
+    }
+
     private static async Task<(string Output, string Error)> RunPowerShellAsync(string command)
     {
-        var info = new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -")
+        var info = new ProcessStartInfo(PowerShellPath, "-NoProfile -NonInteractive -")
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -148,8 +166,11 @@ internal sealed class PackageService
             RedirectStandardError = true
         };
 
-        using var process = Process.Start(info);
+        Process process;
+        try { process = Process.Start(info); }
+        catch (Exception ex) { return ("", ex.Message); }
         if (process == null) return ("", Loc.Format("Service_CouldNotStart", "PowerShell"));
+        using var _ = process;
         process.StandardInput.WriteLine(command);
         process.StandardInput.Close();
         var output = process.StandardOutput.ReadToEndAsync();
